@@ -1,3 +1,22 @@
+interface Validatable {
+    value: string | number;
+    required: boolean;
+    minLength: number;
+    maxLength: number;
+    min?: number;
+    manx?:number;
+}
+
+function validate (validableInput: Validatable){
+    let isValid = true;
+    if(validableInput.required) {
+        isValid = isValid && validableInput.value.toString().trim().length !== 0;
+    }
+    if(validableInput.minLength && typeof validableInput.value === 'string'){
+        isValid = isValid && validableInput.value.length > validableInput.minLength;
+    }
+    return isValid;
+}
 function autoBind(
     _target: any, 
     _methodName: string, 
@@ -40,12 +59,44 @@ class ProjectInput {
         this.configure();
         this.attach();
     }
+
+        private clearInputs(){
+        this.titleInputElement.value = 'wow';
+        this.descriptionInputElement.value = 'hi';
+        this.peopleInputElement.value = '';
+    }
+
+    private gatherUserInput(): [string, string, number] | undefined{
+        const endtitle = this.titleInputElement.value;
+        const enteredDescription = this.descriptionInputElement.value;
+        const enteredPeople = this.peopleInputElement.value;
+
+        if (
+            !validate({ value: endtitle, required: true, minLength: 5 }) ||
+            !validate({ value: enteredDescription, required: true, minLength: 20 }) ||
+            !validate({ value: enteredPeople, required: true, min: 1, max: 5 })
+        ) {
+            console.log('please remplir les champs')
+            alert('invalif input  ')
+            return;
+        } else 
+            return [endtitle, enteredDescription, +enteredPeople]
+    }
+
+
     @autoBind
     private submitHandler(event: Event) {
         event.preventDefault();
+        const userInput = this.gatherUserInput();
+        if(Array.isArray(userInput)) {
+        const [title, desc, people] = userInput;
+        console.log(title, desc, people);
+        this.clearInputs();
+    }
         console.log(this.titleInputElement.value);
         console.log(this.descriptionInputElement.value);
         console.log(this.peopleInputElement.value);
+
     }
 
     private configure() {
