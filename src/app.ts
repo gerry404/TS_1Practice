@@ -40,12 +40,40 @@ class ProjectInput {
         this.configure();
         this.attach();
     }
+
+    private gatherUserInput(): [string, string, number] | undefined{
+        const endtitle = this.titleInputElement.value;
+        const enteredDescription = this.descriptionInputElement.value;
+        const enteredPeople = this.peopleInputElement.value;
+
+        if(endtitle.trim().length === 0 || 
+        enteredDescription.trim().length === 0 ||
+         enteredPeople.trim().length === 0){
+            console.log('please remplir les champs')
+            alert('invalif input  ')
+            return;
+        } else 
+            return [endtitle, enteredDescription, +enteredPeople]
+    }
+
+    private clearInputs(){
+        this.titleInputElement.value = 'wow';
+        this.descriptionInputElement.value = 'hi';
+        this.peopleInputElement.value = '';
+    }
     @autoBind
     private submitHandler(event: Event) {
         event.preventDefault();
+        const userInput = this.gatherUserInput();
+        if(Array.isArray(userInput)) {
+        const [title, desc, people] = userInput;
+        console.log(title, desc, people);
+        this.clearInputs();
+    }
         console.log(this.titleInputElement.value);
         console.log(this.descriptionInputElement.value);
         console.log(this.peopleInputElement.value);
+
     }
 
     private configure() {
