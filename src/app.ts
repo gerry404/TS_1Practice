@@ -1,6 +1,20 @@
+enum ProjectStatus{Actived, Finished}
+
+class Project {
+    constructor(
+        public id: string, 
+        public title: string, 
+        public description: string, 
+        public people: number, 
+        public status : ProjectStatus){
+
+    }
+}
+
+type Listener = (items: Project[]) => void;
 class ProjectState {
-    private listeners: any[] = []
-    private projects: any[] = [];
+    private listeners: Listener[] = []
+    private projects: Project[] = [];
     private static instance: ProjectState
 
     private constructor () {
@@ -15,17 +29,18 @@ class ProjectState {
         return this.instance;
     }
 
-    addListener(listenerFn: Function) {
+    addListener(listenerFn: Listener) {
         this.listeners.push(listenerFn)
     }
 
     addProject(title: string, description: string, nbOfPeople: number){
-        const newProject = {
-            id: Math.random().toString(),
-            title: title,
-            description: description,
-            people: nbOfPeople,
-        };
+        const newProject = new Project(
+            Math.random().toString(),
+            title,
+            description,
+            nbOfPeople,
+            ProjectStatus.Actived
+        );
         this.projects.push(newProject);
         for (const listenerFn of this.listeners){
             listenerFn(this.projects.slice())
@@ -74,7 +89,7 @@ class ProjectList {
     templateElement: HTMLTemplateElement;
     hostElement: HTMLDivElement;
     element: HTMLElement;
-    assignedProject: any[];
+    assignedProject: Project[];
 
     constructor(private type: 'Active' | 'finished'){
         this.templateElement = document.getElementById('project-list')! as HTMLTemplateElement;
@@ -88,7 +103,7 @@ class ProjectList {
         this.element = importedNode.firstElementChild as HTMLElement;
         this.element.id = `${this.type}-projects`;
 
-        projectState.addListener((projects: any[]) => {
+        projectState.addListener((projects: Project[]) => {
             this.assignedProject = projects;
             this.renderProjects();
         })
