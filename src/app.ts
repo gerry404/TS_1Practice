@@ -1,4 +1,5 @@
 class ProjectState {
+    private listeners: any[] = []
     private projects: any[] = [];
     private static instance: ProjectState
 
@@ -14,6 +15,10 @@ class ProjectState {
         return this.instance;
     }
 
+    addListener(listenerFn: Function) {
+        this.listeners.push(listenerFn)
+    }
+
     addProject(title: string, description: string, nbOfPeople: number){
         const newProject = {
             id: Math.random().toString(),
@@ -22,6 +27,9 @@ class ProjectState {
             people: nbOfPeople,
         };
         this.projects.push(newProject);
+        for (const listenerFn of this.listeners){
+            listenerFn(this.projects.slice())
+        }
     }
 }
 
@@ -66,10 +74,12 @@ class ProjectList {
     templateElement: HTMLTemplateElement;
     hostElement: HTMLDivElement;
     element: HTMLElement;
+    assignedProject: any[];
 
     constructor(private type: 'Active' | 'finished'){
         this.templateElement = document.getElementById('project-list')! as HTMLTemplateElement;
         this.hostElement = document.getElementById('app')! as HTMLDivElement;
+        this.assignedProject = [];
         
          const importedNode = document.importNode(
             this.templateElement.content,
@@ -77,8 +87,22 @@ class ProjectList {
         );
         this.element = importedNode.firstElementChild as HTMLElement;
         this.element.id = `${this.type}-projects`;
+
+        projectState.addListener((projects: any[]) => {
+            this.assignedProject = projects;
+            this.renderProjects();
+        })
         this.attach()
         this.renderContend()
+    }
+
+    private renderProjects() {
+        const listElement = document.getElementById(`${this.type}-element list`)!;
+        for (const prjItem of this.assignedProject){
+            const listItem = document.createElement('li');
+            listItem.textContent = prjItem.title;
+            listElement?.appendChild(listItem)
+        }
     }
 
     private renderContend(){
