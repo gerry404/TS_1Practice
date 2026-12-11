@@ -1,10 +1,62 @@
+enum ProjectStatus{Actived, Finished}
+
+class Project {
+    constructor(
+        public id: string, 
+        public title: string, 
+        public description: string, 
+        public people: number, 
+        public status : ProjectStatus){
+
+    }
+}
+
+type Listener = (items: Project[]) => void;
+class ProjectState {
+    private listeners: Listener[] = []
+    private projects: Project[] = [];
+    private static instance: ProjectState
+
+    private constructor () {
+
+    }
+
+    static getInstance() {
+        if (this.instance) {
+            return this.instance;
+        }
+        this.instance = new ProjectState();
+        return this.instance;
+    }
+
+    addListener(listenerFn: Listener) {
+        this.listeners.push(listenerFn)
+    }
+
+    addProject(title: string, description: string, nbOfPeople: number){
+        const newProject = new Project(
+            Math.random().toString(),
+            title,
+            description,
+            nbOfPeople,
+            ProjectStatus.Actived
+        );
+        this.projects.push(newProject);
+        for (const listenerFn of this.listeners){
+            listenerFn(this.projects.slice())
+        }
+    }
+}
+
+const projectState = ProjectState.getInstance();
+
 interface Validatable {
     value: string | number;
     required: boolean;
-    minLength: number;
-    maxLength: number;
+    minLength?: number;
+    maxLength?: number;
     min?: number;
-    manx?:number;
+    max?: number;
 }
 
 function validate (validableInput: Validatable){
@@ -31,6 +83,53 @@ function autoBind(
         }
     };
     return adjDescriptor;
+}
+
+class ProjectList {
+    templateElement: HTMLTemplateElement;
+    hostElement: HTMLDivElement;
+    element: HTMLElement;
+    assignedProject: Project[];
+
+    constructor(private type: 'Active' | 'finished'){
+        this.templateElement = document.getElementById('project-list')! as HTMLTemplateElement;
+        this.hostElement = document.getElementById('app')! as HTMLDivElement;
+        this.assignedProject = [];
+        
+         const importedNode = document.importNode(
+            this.templateElement.content,
+            true
+        );
+        this.element = importedNode.firstElementChild as HTMLElement;
+        this.element.id = `${this.type}-projects`;
+
+        projectState.addListener((projects: Project[]) => {
+            this.assignedProject = projects;
+            this.renderProjects();
+        })
+        this.attach()
+        this.renderContend()
+    }
+
+    private renderProjects() {
+        const listElement = document.getElementById(`${this.type}-element list`)!;
+        for (const prjItem of this.assignedProject){
+            const listItem = document.createElement('li');
+            listItem.textContent = prjItem.title;
+            listElement?.appendChild(listItem)
+        }
+    }
+
+    private renderContend(){
+        const listid = `${this.type}-element list`
+        this.element.querySelector('ul')!.id = listid;
+        this.element.querySelector('h2')!.textContent = 
+            this.type.toUpperCase() + 'PROJECTS';
+    }
+
+    private attach(){
+         this.hostElement.insertAdjacentElement('beforeend', this.element);
+    }
 }
 
 class ProjectInput {
@@ -90,6 +189,7 @@ class ProjectInput {
         const userInput = this.gatherUserInput();
         if(Array.isArray(userInput)) {
         const [title, desc, people] = userInput;
+        projectState.addProject(title, desc, people);
         console.log(title, desc, people);
         this.clearInputs();
     }
@@ -108,3 +208,5 @@ class ProjectInput {
 }
 
 const prjInput = new ProjectInput();
+const activePrjList = new ProjectList('Active');
+const finishedPrjList = new ProjectList('finished')
